@@ -107,6 +107,8 @@ async function renderRoute(rawPath) {
       await renderTransparencyPage(main);
     } else if (path === '/videos') {
       await renderVideosPage(main);
+    } else if (path === '/homenagem-de-despedida') {
+      renderFarewellPage(main);
     } else if (path === '/sobre') {
       renderAboutPage(main);
     } else if (path === '/patrocinadores') {
@@ -858,6 +860,101 @@ async function renderVideosPage(main) {
         ${res.items.length
           ? `<div class="cards-grid">${res.items.map(renderVideoCardHtml).join('')}</div>`
           : `<div class="empty-box">Os vídeos das entregas aparecerão aqui assim que as primeiras campanhas forem concluídas e autorizadas.</div>`}
+      </div>
+    </section>
+  `;
+}
+
+function renderFarewellPage(main) {
+  main.innerHTML = `
+    <section class="farewell-hero">
+      <div class="container farewell-hero-grid">
+        <div class="farewell-hero-copy">
+          <span class="farewell-kicker">Programa de reconhecimento social • Tributo em Vida</span>
+          <h1>Uma carreira inteira servindo. Uma despedida que merece ser lembrada.</h1>
+          <p>Transforme o último dia de trabalho de um servidor público em um momento de gratidão. Reúna colegas, amigos e familiares para preparar uma homenagem especial, entregar pessoalmente e celebrar uma trajetória de dedicação à sociedade.</p>
+          <div class="farewell-actions">
+            <a href="/indicar" data-nav="/indicar" class="btn btn-gold">COMEÇAR UMA HOMENAGEM</a>
+            <a href="#farewell-how" class="btn btn-outline farewell-outline">ENTENDA COMO FUNCIONA</a>
+          </div>
+          <p class="farewell-hero-note">Para aposentadorias, encerramento de carreira, transferência ou último dia de serviço.</p>
+        </div>
+        <div class="farewell-hero-seal" aria-label="Reconhecimento e gratidão">
+          <div class="farewell-seal-inner">
+            <span class="farewell-seal-symbol">✦</span>
+            <strong>Uma história de serviço merece uma despedida à altura.</strong>
+            <span>RECONHECIMENTO • GRATIDÃO • MEMÓRIA</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section farewell-intro">
+      <div class="container farewell-narrow">
+        <span class="eyebrow">Uma homenagem em vida, no momento certo</span>
+        <h2 class="section-title">Não deixe o agradecimento para depois.</h2>
+        <p>Depois de tantos anos atendendo, ensinando, protegendo, cuidando e trabalhando pelo bem coletivo, o servidor merece ouvir o quanto sua presença fez diferença. O Tributo em Vida ajuda a transformar esse sentimento em uma homenagem organizada, preparada por quem compartilhou essa caminhada.</p>
+        <div class="farewell-quote">“O último dia de trabalho não precisa ser apenas uma despedida. Pode ser o dia em que uma vida de dedicação recebe o reconhecimento que merece.”</div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="farewell-how">
+      <div class="container">
+        <div class="farewell-section-heading">
+          <span class="eyebrow">Como organizar</span>
+          <h2 class="section-title">Uma homenagem construída por muitas pessoas.</h2>
+          <p class="section-subtitle">A equipe, os colegas e a família podem participar de diferentes formas, respeitando sempre a vontade do homenageado.</p>
+        </div>
+        <div class="farewell-steps">
+          <article class="farewell-step"><span>01</span><h3>Conte a trajetória</h3><p>Apresente o servidor, sua função, órgão ou instituição, tempo de serviço e o motivo da homenagem.</p></article>
+          <article class="farewell-step"><span>02</span><h3>Reúna as lembranças</h3><p>Convide colegas e familiares a compartilhar mensagens, fotografias e vídeos autorizados.</p></article>
+          <article class="farewell-step"><span>03</span><h3>Prepare o presente</h3><p>Organize uma placa, certificado, quadro comemorativo, álbum de memórias ou outro presente coletivo.</p></article>
+          <article class="farewell-step"><span>04</span><h3>Entregue pessoalmente</h3><p>Planeje a homenagem para o último dia de trabalho ou cerimônia de aposentadoria e, com autorização, registre o momento.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container farewell-gift-grid">
+        <div>
+          <span class="eyebrow">O que pode fazer parte</span>
+          <h2 class="section-title">Um presente com significado, não apenas uma lembrança.</h2>
+          <p class="muted-text">A homenagem pode ser simples ou coletiva. O mais importante é que ela represente a história real do servidor e seja entregue com respeito e carinho.</p>
+        </div>
+        <div class="farewell-gift-list">
+          <div><span>✦</span><p><strong>Certificado de reconhecimento</strong><small>Uma declaração formal e personalizada de gratidão.</small></p></div>
+          <div><span>✦</span><p><strong>Placa ou quadro comemorativo</strong><small>Um presente físico para marcar a trajetória profissional.</small></p></div>
+          <div><span>✦</span><p><strong>Mural de mensagens e fotografias</strong><small>Recordações e palavras de quem trabalhou ao lado do homenageado.</small></p></div>
+          <div><span>✦</span><p><strong>Vídeo de homenagem</strong><small>Depoimentos de colegas, amigos e familiares, mediante autorização.</small></p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container farewell-audience">
+        <span class="eyebrow">Quem pode organizar</span>
+        <h2 class="section-title">Toda a comunidade pode participar.</h2>
+        <div class="farewell-audience-grid">
+          <div><strong>Equipes e colegas</strong><p>Servidores que desejam reconhecer alguém que compartilhou anos de trabalho.</p></div>
+          <div><strong>Familiares e amigos</strong><p>Pessoas próximas que querem celebrar uma trajetória de dedicação ao serviço público.</p></div>
+          <div><strong>Associações e grupos</strong><p>Entidades e grupos da sociedade civil que desejam organizar uma homenagem coletiva.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container farewell-final">
+        <span class="eyebrow">Faça parte deste reconhecimento</span>
+        <h2>O servidor merece saber, ainda em vida, que seu trabalho fez a diferença.</h2>
+        <p>Comece contando a história do profissional. A indicação será analisada pela equipe do Tributo em Vida, que poderá solicitar informações e autorizações antes de qualquer publicação ou divulgação.</p>
+        <a href="/indicar" data-nav="/indicar" class="btn btn-gold">INDICAR PARA UMA HOMENAGEM DE DESPEDIDA</a>
+      </div>
+    </section>
+
+    <section class="section farewell-disclaimer">
+      <div class="container">
+        <strong>Independência institucional e respeito ao servidor</strong>
+        <p>O Tributo em Vida é uma iniciativa independente da sociedade civil. Não é órgão público, não representa governos e não fala em nome de repartições ou instituições. A realização de qualquer homenagem em local de trabalho depende de autorização dos responsáveis pelo espaço e do consentimento do homenageado. A publicação de fotos, vídeos e mensagens depende das autorizações aplicáveis.</p>
       </div>
     </section>
   `;
