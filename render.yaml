@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: tributoemvida
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn run:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: TRIBUTO_ENV
+        value: production
+      - key: TRIBUTO_DOMAIN
+        value: https://tributoemvida.org
+      - key: TRIBUTO_SECRET_KEY
+        generateValue: true
+      - key: TRIBUTO_PIX_PROVIDER
+        value: unconfigured
+      - key: TRIBUTO_ADMIN_EMAIL
+        value: admin@tributoemvida.org
+      - key: TRIBUTO_ADMIN_PASSWORD
+        generateValue: true

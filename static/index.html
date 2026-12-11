@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>__PAGE_TITLE__</title>
+  <meta name="description" content="__PAGE_DESCRIPTION__" />
+  <link rel="canonical" href="__CANONICAL_URL__" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tributo em Vida" />
+  <meta property="og:title" content="__PAGE_TITLE__" />
+  <meta property="og:description" content="__PAGE_DESCRIPTION__" />
+  <meta property="og:url" content="__CANONICAL_URL__" />
+  <meta property="og:image" content="__OG_IMAGE__" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#153C32" />
+  <link rel="icon" type="image/svg+xml" href="/static/assets/favicon.svg" />
+  <link rel="manifest" href="/static/manifest.webmanifest" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Ir para o conteúdo principal</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link" data-nav="/" aria-label="Tributo em Vida — Página inicial">
+        <img src="/static/assets/logo-header.svg" alt="Tributo em Vida" class="brand-logo" width="220" height="44" />
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        id="nav-toggle"
+        aria-expanded="false"
+        aria-controls="main-nav"
+        aria-label="Abrir menu de navegação"
+      >
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
+
+      <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
+        <ul class="nav-list">
+          <li><a href="/" data-nav="/">Início</a></li>
+          <li><a href="/homenageados" data-nav="/homenageados">Homenageados</a></li>
+          <li><a href="/como-funciona" data-nav="/como-funciona">Como funciona</a></li>
+          <li><a href="/indicar" data-nav="/indicar">Indicar profissional</a></li>
+          <li><a href="/transparencia" data-nav="/transparencia">Transparência</a></li>
+          <li><a href="/sobre" data-nav="/sobre">Sobre nós</a></li>
+        </ul>
+        <a href="/indicar" data-nav="/indicar" class="btn btn-gold btn-header-cta">INDICAR UM PROFISSIONAL</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <div class="loading-shell container">
+      <p>Carregando Tributo em Vida...</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <img src="/static/assets/logo-footer.svg" alt="Tributo em Vida" width="220" height="44" loading="lazy" />
+        <p class="footer-slogan">"Quem dedica uma vida a servir merece ser homenageado em vida."</p>
+        <p class="footer-note">
+          Iniciativa independente de alcance nacional, sem vínculo institucional com governos,
+          corporações policiais, corpos de bombeiros ou órgãos públicos.
+        </p>
+      </div>
+
+      <div>
+        <h3>Navegação</h3>
+        <ul class="footer-links">
+          <li><a href="/" data-nav="/">Início</a></li>
+          <li><a href="/homenageados" data-nav="/homenageados">Galeria de Homenageados</a></li>
+          <li><a href="/homenageado-da-semana" data-nav="/homenageado-da-semana">Homenageado da Semana</a></li>
+          <li><a href="/homenageados-do-mes" data-nav="/homenageados-do-mes">Servidores do Mês</a></li>
+          <li><a href="/videos" data-nav="/videos">Vídeos das Entregas</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Participar</h3>
+        <ul class="footer-links">
+          <li><a href="/indicar" data-nav="/indicar">Indicar um Profissional</a></li>
+          <li><a href="/como-funciona" data-nav="/como-funciona">Como Funciona (95% / 5%)</a></li>
+          <li><a href="/transparencia" data-nav="/transparencia">Transparência e Prestação de Contas</a></li>
+          <li><a href="/sobre" data-nav="/sobre">Sobre o Projeto</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Governança e LGPD</h3>
+        <ul class="footer-links">
+          <li><a href="/privacidade" data-nav="/privacidade">Política de Privacidade (LGPD)</a></li>
+          <li><a href="/termos" data-nav="/termos">Termos de Uso</a></li>
+          <li><a href="/admin" data-nav="/admin">Área Administrativa</a></li>
+        </ul>
+        <p class="footer-domain">tributoemvida.org • Brasil</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>© 2026 Tributo em Vida (tributoemvida.org). Todos os direitos reservados.</span>
+        <span>95% destinados ao homenageado • 5% manutenção da plataforma</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal de Pagamento Pix -->
+  <div class="modal-backdrop" id="pix-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pix-modal-title">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="pix-modal-close" aria-label="Fechar tela de pagamento">×</button>
+      <div id="pix-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Tributo em Vida — tributoemvida.org">
+  <rect width="1200" height="630" fill="#153C32"/>
+  <rect x="32" y="32" width="1136" height="566" rx="24" fill="none" stroke="#C7A568" stroke-width="2" opacity="0.45"/>
+  <circle cx="1020" cy="140" r="220" fill="#245B49" opacity="0.4"/>
+  <g transform="translate(92 105)">
+    <rect x="0" y="0" width="84" height="84" rx="22" fill="#245B49" stroke="#C7A568" stroke-width="2"/>
+    <path d="M24 47c3 8 9 13 18 16 9-3 15-8 18-16" fill="none" stroke="#C7A568" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M42 18c5.5 7 11.5 13 11.5 21a11.5 11.5 0 1 1-23 0c0-8 6-14 11.5-21z" fill="#C7A568"/>
+    <path d="M42 30c2.6 3.5 5 6.4 5 10.2a5 5 0 1 1-10 0c0-3.8 2.4-6.7 5-10.2z" fill="#FFFFFF"/>
+    <text x="108" y="42" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700" letter-spacing="1.2" fill="#FFFFFF">TRIBUTO EM VIDA</text>
+    <text x="108" y="72" font-family="system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="3" fill="#C7A568">TRIBUTOEMVIDA.ORG</text>
+  </g>
+  <text x="92" y="290" font-family="Georgia, 'Times New Roman', serif" font-size="48" font-weight="700" fill="#FFFFFF">Quem dedica uma vida a servir</text>
+  <text x="92" y="352" font-family="Georgia, 'Times New Roman', serif" font-size="48" font-weight="700" fill="#C7A568">merece ser homenageado em vida.</text>
+  <text x="92" y="432" font-family="system-ui, sans-serif" font-size="25" fill="#E6ECE8">Plataforma nacional independente de reconhecimento e homenagem via Pix.</text>
+  <text x="92" y="476" font-family="system-ui, sans-serif" font-size="22" fill="#C7A568">95% destinados ao homenageado • 5% manutenção da plataforma</text>
+</svg>
