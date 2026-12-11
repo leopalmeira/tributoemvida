@@ -235,6 +235,22 @@ async function renderHome(main) {
       </div>
     </section>
 
+    <!-- REDE DE APOIO: POSICIONADA APÓS A APRESENTAÇÃO DA TRANSPARÊNCIA -->
+    <section class="section section-alt sponsor-network-section" aria-labelledby="home-sponsors-title">
+      <div class="container">
+        <div class="sponsor-network-heading">
+          <div>
+            <span class="eyebrow">Rede de apoio e reconhecimento</span>
+            <h2 class="section-title" id="home-sponsors-title">Juntos, valorizamos quem dedica a vida a servir.</h2>
+            <p class="section-subtitle">Conheça as empresas, instituições e órgãos que formalizaram seu apoio ao Tributo em Vida.</p>
+          </div>
+          <a href="/patrocinadores" data-nav="/patrocinadores" class="btn btn-outline">SEJA UM APOIADOR</a>
+        </div>
+        ${renderSponsorsGridHtml(data.sponsors)}
+        <p class="sponsor-network-note">As marcas são exibidas somente após análise e autorização. A presença nesta seção não representa endosso de órgãos públicos a homenagens individuais.</p>
+      </div>
+    </section>
+
     <!-- SEÇÃO 13: COMO FUNCIONA (4 ETAPAS) -->
     <section class="section section-alt">
       <div class="container">
@@ -266,22 +282,7 @@ async function renderHome(main) {
       </div>
     </section>
 
-    <!-- PATROCINADORES, ÓRGÃOS E PRESTADORES DE SERVIÇOS -->
-    <section class="section section-alt">
-      <div class="container">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:20px;">
-          <div>
-            <span class="eyebrow">Aliança de Valorização</span>
-            <h2 class="section-title" style="margin-bottom:6px;">Empresas Patrocinadoras e Prestadores de Serviços</h2>
-            <p class="section-subtitle" style="margin-bottom:0;">
-              Empresas, instituições e prestadores de serviços podem patrocinar a plataforma ou apoiar com estrutura, audiovisual, contabilidade e tecnologia.
-            </p>
-          </div>
-          <a href="/patrocinadores" data-nav="/patrocinadores" class="btn btn-outline">SEJA UM PATROCINADOR OU PARCEIRO</a>
-        </div>
-        ${renderSponsorsGridHtml(data.sponsors)}
-      </div>
-    </section>
+
   `;
 
   cleanupFloating = mountFloatingArena({
@@ -929,35 +930,65 @@ const SUPPORT_TYPE_LABELS = {
 };
 
 function renderSponsorsGridHtml(items) {
-  if (!items || !items.length) {
+  const all = Array.isArray(items) ? items : [];
+  const companies = all.filter((s) => ['empresa_privada', 'prestador_servicos'].includes(s.category));
+  const institutions = all.filter((s) => ['orgao_apoiador', 'instituicao_parceira'].includes(s.category));
+
+  const renderGroup = (title, description, group, emptyMessage, icon) => {
+    if (!group.length) {
+      return `
+        <section class="sponsor-group" aria-label="${esc(title)}">
+          <div class="sponsor-group-heading">
+            <span class="sponsor-group-icon" aria-hidden="true">${icon}</span>
+            <div><h3>${esc(title)}</h3><p>${esc(description)}</p></div>
+          </div>
+          <div class="sponsor-empty-state">${esc(emptyMessage)}</div>
+        </section>
+      `;
+    }
     return `
-      <div class="empty-box">
-        <p style="font-weight:600;color:var(--green-dark);margin-top:0;">
-          Ainda não há patrocinadores publicados. Empresas, instituições e prestadores de serviços podem se cadastrar para apoiar este movimento nacional.
-        </p>
-        <a href="/patrocinadores" data-nav="/patrocinadores" class="btn btn-primary">Cadastrar Empresa ou Serviço</a>
+      <section class="sponsor-group" aria-label="${esc(title)}">
+        <div class="sponsor-group-heading">
+          <span class="sponsor-group-icon" aria-hidden="true">${icon}</span>
+          <div><h3>${esc(title)}</h3><p>${esc(description)}</p></div>
+        </div>
+        <div class="cards-grid sponsor-cards-grid">
+          ${group.map((s) => `
+            <article class="sponsor-card">
+              <div class="sponsor-head">
+                ${s.logo_url ? `<img src="${esc(safeUrl(s.logo_url))}" alt="Logotipo de ${esc(s.organization_name)}" class="sponsor-logo" loading="lazy" />` : '<div class="sponsor-logo-placeholder" aria-hidden="true">✦</div>'}
+                <div>
+                  <span class="sponsor-badge">${esc(SPONSOR_CATEGORY_LABELS[s.category] || s.category)}</span>
+                  <h4>${esc(s.organization_name)}</h4>
+                  <div class="muted-text sponsor-meta">${esc(s.sector ? s.sector + ' • ' : '')}${esc(s.city)}/${esc(s.state)}</div>
+                </div>
+              </div>
+              <p class="muted-text sponsor-description">${esc(s.description)}</p>
+              <div class="sponsor-card-footer">
+                <strong>${esc(SUPPORT_TYPE_LABELS[s.support_type] || s.support_type)}</strong>
+                ${s.website_url ? `<a href="${esc(safeUrl(s.website_url))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Site oficial</a>` : ''}
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  };
+
+  if (!all.length) {
+    return `
+      <div class="sponsor-empty-overview">
+        <span class="sponsor-empty-mark" aria-hidden="true">✦</span>
+        <div><strong>Estamos formando nossa rede de apoio.</strong><p>As primeiras marcas serão apresentadas aqui após a formalização e aprovação das parcerias.</p></div>
+        <a href="/patrocinadores" data-nav="/patrocinadores" class="btn btn-primary btn-sm">Conheça como apoiar</a>
       </div>
     `;
   }
+
   return `
-    <div class="cards-grid">
-      ${items.map((s) => `
-        <article class="sponsor-card">
-          <div class="sponsor-head">
-            ${s.logo_url ? `<img src="${esc(safeUrl(s.logo_url))}" alt="${esc(s.organization_name)}" class="sponsor-logo" loading="lazy" />` : ''}
-            <div>
-              <span class="sponsor-badge">${esc(SPONSOR_CATEGORY_LABELS[s.category] || s.category)}</span>
-              <h3 style="margin:6px 0 2px;font-family:var(--font-serif);color:var(--green-dark);font-size:1.1rem;">${esc(s.organization_name)}</h3>
-              <div class="muted-text" style="font-size:0.82rem;">${esc(s.sector ? s.sector + ' • ' : '')}${esc(s.city)}/${esc(s.state)}</div>
-            </div>
-          </div>
-          <p class="muted-text" style="flex:1;">${esc(s.description)}</p>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.82rem;">
-            <strong style="color:var(--green-sec);">${esc(SUPPORT_TYPE_LABELS[s.support_type] || s.support_type)}</strong>
-            ${s.website_url ? `<a href="${esc(safeUrl(s.website_url))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Visitar site</a>` : ''}
-          </div>
-        </article>
-      `).join('')}
+    <div class="sponsor-groups">
+      ${renderGroup('Empresas apoiadoras', 'Empresas privadas e prestadores de serviços que contribuem com recursos, conhecimento ou estrutura.', companies, 'Ainda não há empresas apoiadoras publicadas.', '◆')}
+      ${renderGroup('Órgãos públicos e instituições parceiras', 'Instituições com parceria formalizada e autorização para divulgação nesta página.', institutions, 'Ainda não há órgãos públicos ou instituições parceiras publicados.', '◇')}
     </div>
   `;
 }
