@@ -109,6 +109,8 @@ async function renderRoute(rawPath) {
       await renderVideosPage(main);
     } else if (path === '/sobre') {
       renderAboutPage(main);
+    } else if (path === '/patrocinadores') {
+      await renderSponsorsPage(main);
     } else if (path === '/privacidade') {
       renderPrivacyPage(main);
     } else if (path === '/termos') {
@@ -179,6 +181,11 @@ async function renderHome(main) {
             </p>
           </div>
           <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-floating">Pausar movimento</button>
+        </div>
+
+        <div class="floating-mobile-quote">
+          <strong>"${esc(contents.manifesto_primary || 'Não espere uma despedida para reconhecer uma história. Homenageie em vida quem dedicou a vida a servir.')}"</strong>
+          <span>${hasRealFloating ? 'Homenageados com autorização verificada' : 'Exibição ilustrativa — indique alguém especial'}</span>
         </div>
 
         <div class="floating-arena" id="floating-arena">
@@ -256,6 +263,23 @@ async function renderHome(main) {
           </div>
           <a href="/indicar" data-nav="/indicar" class="btn btn-primary">INDICAR UM PROFISSIONAL</a>
         </div>
+      </div>
+    </section>
+
+    <!-- PATROCINADORES, ÓRGÃOS E PRESTADORES DE SERVIÇOS -->
+    <section class="section section-alt">
+      <div class="container">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:20px;">
+          <div>
+            <span class="eyebrow">Aliança de Valorização</span>
+            <h2 class="section-title" style="margin-bottom:6px;">Empresas Patrocinadoras e Prestadores de Serviços</h2>
+            <p class="section-subtitle" style="margin-bottom:0;">
+              Empresas, instituições e prestadores de serviços podem patrocinar a plataforma ou apoiar com estrutura, audiovisual, contabilidade e tecnologia.
+            </p>
+          </div>
+          <a href="/patrocinadores" data-nav="/patrocinadores" class="btn btn-outline">SEJA UM PATROCINADOR OU PARCEIRO</a>
+        </div>
+        ${renderSponsorsGridHtml(data.sponsors)}
       </div>
     </section>
   `;
@@ -889,6 +913,200 @@ function renderTermsPage(main) {
       </div>
     </section>
   `;
+}
+
+const SPONSOR_CATEGORY_LABELS = {
+  empresa_privada: 'Empresa Patrocinadora',
+  prestador_servicos: 'Prestador de Serviços',
+  instituicao_parceira: 'Instituição Parceira',
+  orgao_apoiador: 'Órgão / Entidade Apoiadora',
+};
+
+const SUPPORT_TYPE_LABELS = {
+  patrocinio_financeiro: 'Patrocínio Financeiro',
+  prestacao_servicos: 'Prestação de Serviços',
+  apoio_institucional: 'Apoio Institucional',
+};
+
+function renderSponsorsGridHtml(items) {
+  if (!items || !items.length) {
+    return `
+      <div class="empty-box">
+        <p style="font-weight:600;color:var(--green-dark);margin-top:0;">
+          Ainda não há patrocinadores publicados. Empresas, instituições e prestadores de serviços podem se cadastrar para apoiar este movimento nacional.
+        </p>
+        <a href="/patrocinadores" data-nav="/patrocinadores" class="btn btn-primary">Cadastrar Empresa ou Serviço</a>
+      </div>
+    `;
+  }
+  return `
+    <div class="cards-grid">
+      ${items.map((s) => `
+        <article class="sponsor-card">
+          <div class="sponsor-head">
+            ${s.logo_url ? `<img src="${esc(safeUrl(s.logo_url))}" alt="${esc(s.organization_name)}" class="sponsor-logo" loading="lazy" />` : ''}
+            <div>
+              <span class="sponsor-badge">${esc(SPONSOR_CATEGORY_LABELS[s.category] || s.category)}</span>
+              <h3 style="margin:6px 0 2px;font-family:var(--font-serif);color:var(--green-dark);font-size:1.1rem;">${esc(s.organization_name)}</h3>
+              <div class="muted-text" style="font-size:0.82rem;">${esc(s.sector ? s.sector + ' • ' : '')}${esc(s.city)}/${esc(s.state)}</div>
+            </div>
+          </div>
+          <p class="muted-text" style="flex:1;">${esc(s.description)}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.82rem;">
+            <strong style="color:var(--green-sec);">${esc(SUPPORT_TYPE_LABELS[s.support_type] || s.support_type)}</strong>
+            ${s.website_url ? `<a href="${esc(safeUrl(s.website_url))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Visitar site</a>` : ''}
+          </div>
+        </article>
+      `).join('')}
+    </div>
+  `;
+}
+
+async function renderSponsorsPage(main) {
+  main.innerHTML = `
+    <section class="section">
+      <div class="container">
+        <span class="eyebrow">Patrocínio e Serviços</span>
+        <h1 class="section-title">Empresas Patrocinadoras, Órgãos e Prestadores de Serviços</h1>
+        <p class="section-subtitle">
+          Empresas privadas, entidades de classe, órgãos apoiadores e prestadores de serviços (audiovisual, contabilidade, jurídico, tecnologia e logística) podem apoiar o Tributo em Vida sem interferir na independência editorial nem na regra de 95% para o homenageado.
+        </p>
+
+        <div class="admin-tabs" id="sp-filter-tabs">
+          <button type="button" class="tab-btn active" data-sp-cat="">Todos</button>
+          <button type="button" class="tab-btn" data-sp-cat="empresa_privada">Empresas</button>
+          <button type="button" class="tab-btn" data-sp-cat="prestador_servicos">Prestadores de Serviços</button>
+          <button type="button" class="tab-btn" data-sp-cat="orgao_apoiador">Órgãos / Entidades</button>
+          <button type="button" class="tab-btn" data-sp-cat="instituicao_parceira">Instituições Parceiras</button>
+        </div>
+
+        <div id="sp-list-target" style="margin-bottom:36px;"></div>
+
+        <div class="form-card" style="max-width:860px;margin:0 auto;">
+          <span class="eyebrow">Cadastro de Apoio</span>
+          <h2 class="section-title" style="font-size:1.65rem;">Quero patrocinar ou prestar serviços ao Tributo em Vida</h2>
+          <p class="muted-text" style="margin-bottom:18px;">
+            Todas as propostas passam por análise de integridade e autorização antes de qualquer publicação.
+          </p>
+
+          <form id="sponsor-form" class="form-grid two-col">
+            <div class="field"><label for="sp-org">Nome da empresa, órgão ou prestador *</label><input id="sp-org" required minlength="2" /></div>
+            <div class="field">
+              <label for="sp-cat">Categoria *</label>
+              <select id="sp-cat" required>
+                <option value="empresa_privada">Empresa Privada</option>
+                <option value="prestador_servicos">Prestador de Serviços</option>
+                <option value="orgao_apoiador">Órgão / Entidade Apoiadora</option>
+                <option value="instituicao_parceira">Instituição Parceira</option>
+              </select>
+            </div>
+            <div class="field"><label for="sp-sector">Ramo de atuação / Especialidade *</label><input id="sp-sector" required placeholder="Ex.: Audiovisual, Contabilidade, Tecnologia, Saúde..." /></div>
+            <div class="field">
+              <label for="sp-support">Modalidade de apoio *</label>
+              <select id="sp-support" required>
+                <option value="patrocinio_financeiro">Patrocínio Financeiro</option>
+                <option value="prestacao_servicos">Prestação de Serviços (apoio técnico/operacional)</option>
+                <option value="apoio_institucional">Apoio Institucional / Divulgação</option>
+              </select>
+            </div>
+            <div class="field"><label for="sp-city">Cidade *</label><input id="sp-city" required /></div>
+            <div class="field"><label for="sp-uf">Estado (UF) *</label><select id="sp-uf" required><option value="">Selecione...</option>${BRAZIL_UFS.map((u) => `<option value="${u}">${u}</option>`).join('')}</select></div>
+            <div class="field"><label for="sp-doc">CNPJ ou CPF (será mascarado publicamente)</label><input id="sp-doc" placeholder="Opcional" /></div>
+            <div class="field"><label for="sp-site">Site ou perfil institucional (https://...)</label><input id="sp-site" type="url" placeholder="https://..." /></div>
+            <div class="field" style="grid-column:1/-1;">
+              <label for="sp-logo-file">Logotipo opcional (PNG, JPEG ou WEBP até 5 MB)</label>
+              <input id="sp-logo-file" type="file" accept="image/png,image/jpeg,image/webp" />
+              <input type="hidden" id="sp-logo-url" value="" />
+              <small id="sp-logo-status" class="muted-text"></small>
+            </div>
+            <div class="field" style="grid-column:1/-1;"><label for="sp-desc">Como deseja apoiar ou qual serviço oferece? *</label><textarea id="sp-desc" required minlength="15"></textarea></div>
+            <div class="field"><label for="sp-cname">Nome do responsável *</label><input id="sp-cname" required minlength="3" /></div>
+            <div class="field"><label for="sp-cemail">E-mail de contato *</label><input id="sp-cemail" type="email" required /></div>
+            <div class="field"><label for="sp-cphone">Telefone / WhatsApp *</label><input id="sp-cphone" required minlength="8" /></div>
+            <div class="hp-trap" aria-hidden="true"><label>Site<input id="sp-trap" tabindex="-1" autocomplete="off" /></label></div>
+            <div class="field" style="grid-column:1/-1;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="sp-consent" required />
+                <span>Concordo com a <a href="/privacidade" data-nav="/privacidade">Política de Privacidade (LGPD)</a> e com a política de independência institucional do Tributo em Vida.</span>
+              </label>
+            </div>
+            <div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary" id="sp-submit">ENVIAR PROPOSTA DE PATROCÍNIO / PARCERIA</button></div>
+          </form>
+          <div id="sp-feedback" style="margin-top:14px;"></div>
+        </div>
+      </div>
+    </section>
+  `;
+
+  async function loadSponsors(cat = '') {
+    const q = cat ? `?category=${encodeURIComponent(cat)}` : '';
+    const res = await apiFetch(`/api/v1/public/sponsors${q}`);
+    document.getElementById('sp-list-target').innerHTML = renderSponsorsGridHtml(res.items);
+  }
+
+  const tabs = document.querySelectorAll('#sp-filter-tabs .tab-btn');
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tabs.forEach((t) => t.classList.toggle('active', t === btn));
+      loadSponsors(btn.getAttribute('data-sp-cat') || '');
+    });
+  });
+
+  document.getElementById('sp-logo-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    const st = document.getElementById('sp-logo-status');
+    if (!file) return;
+    st.textContent = 'Enviando logotipo...';
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const up = await apiFetch('/api/v1/uploads/photo?category=photos', { method: 'POST', body: fd });
+      document.getElementById('sp-logo-url').value = up.url;
+      st.textContent = 'Logotipo anexado com segurança.';
+    } catch (err) {
+      st.textContent = err.message;
+    }
+  });
+
+  document.getElementById('sponsor-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('sp-submit');
+    const fb = document.getElementById('sp-feedback');
+    btn.disabled = true;
+    fb.innerHTML = '';
+    try {
+      const res = await apiFetch('/api/v1/sponsors/apply', {
+        method: 'POST',
+        body: JSON.stringify({
+          organization_name: document.getElementById('sp-org').value,
+          category: document.getElementById('sp-cat').value,
+          sector: document.getElementById('sp-sector').value,
+          support_type: document.getElementById('sp-support').value,
+          city: document.getElementById('sp-city').value,
+          state: document.getElementById('sp-uf').value,
+          document_number: document.getElementById('sp-doc').value,
+          website_url: document.getElementById('sp-site').value || null,
+          logo_url: document.getElementById('sp-logo-url').value || null,
+          description: document.getElementById('sp-desc').value,
+          contact_name: document.getElementById('sp-cname').value,
+          contact_email: document.getElementById('sp-cemail').value,
+          contact_phone: document.getElementById('sp-cphone').value,
+          lgpd_consent: document.getElementById('sp-consent').checked,
+          website_trap: document.getElementById('sp-trap').value,
+        }),
+      });
+      fb.innerHTML = `<div class="alert-box success">${esc(res.message)}</div>`;
+      e.target.reset();
+      document.getElementById('sp-logo-url').value = '';
+      document.getElementById('sp-logo-status').textContent = '';
+    } catch (err) {
+      fb.innerHTML = `<div class="alert-box error">${esc(err.message)}</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  await loadSponsors();
 }
 
 initChrome();

@@ -184,7 +184,34 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS sponsors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    organization_name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ('empresa_privada', 'prestador_servicos', 'instituicao_parceira', 'orgao_apoiador')),
+    sector TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL,
+    state TEXT NOT NULL,
+    support_type TEXT NOT NULL CHECK (support_type IN ('patrocinio_financeiro', 'prestacao_servicos', 'apoio_institucional')),
+    description TEXT NOT NULL,
+    logo_url TEXT,
+    website_url TEXT,
+    contact_name TEXT NOT NULL DEFAULT '',
+    contact_email TEXT NOT NULL DEFAULT '',
+    contact_phone TEXT NOT NULL DEFAULT '',
+    masked_document TEXT NOT NULL DEFAULT '',
+    lgpd_consent INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    is_published INTEGER NOT NULL DEFAULT 0,
+    display_order INTEGER NOT NULL DEFAULT 0,
+    review_notes TEXT,
+    reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_honorees_published ON honorees(is_published, is_weekly_featured, is_monthly_featured);
+CREATE INDEX IF NOT EXISTS idx_sponsors_published ON sponsors(is_published, status, category, display_order);
 CREATE INDEX IF NOT EXISTS idx_campaigns_honoree_status ON campaigns(honoree_id, status);
 CREATE INDEX IF NOT EXISTS idx_contributions_campaign_status ON contributions(campaign_id, status);
 CREATE INDEX IF NOT EXISTS idx_contributions_provider_charge ON contributions(provider, provider_charge_id);

@@ -1,9 +1,9 @@
 /**
  * Tributo em Vida — Motor de Fotografias Flutuantes (Seção 4)
- * - requestAnimationFrame com colisão nas 4 bordas da arena
- * - Velocidades individuais não sincronizadas
- * - Zona segura central para nunca cobrir texto/botões
- * - Responsivo (3-5 no celular, 8-12 no desktop) e ResizeObserver
+ * - requestAnimationFrame em 60fps com translate3d GPU-composited
+ * - Colisão suave nas 4 bordas + separação elástica entre bolhas (evita aglomeração)
+ * - No celular: sem caixa central bloqueando a arena, garantindo movimento amplo e fluido
+ * - No desktop: desvio suave da caixa central de texto
  * - Respeita prefers-reduced-motion e desacelera no hover
  */
 
@@ -22,31 +22,50 @@ export function mountFloatingArena({
   let lastTs = 0;
 
   const isMobile = () => window.innerWidth < 768;
-  const targetCount = isMobile() ? Math.min(5, items.length) : Math.min(12, Math.max(8, items.length));
+  const targetCount = isMobile() ? Math.min(4, items.length) : Math.min(10, Math.max(8, items.length));
 
-  // Repete apenas quando composição ilustrativa possui 6 categorias para preencher 8-12 no desktop
   const pool = [];
   for (let i = 0; i < targetCount; i++) {
     pool.push(items[i % items.length]);
   }
 
   const bubbles = [];
-  const arenaRect = () => container.getBoundingClientRect();
+  let cachedW = container.clientWidth || 320;
+  let cachedH = container.clientHeight || 300;
+  let cachedSafeBox = null;
 
-  // Limpa bolhas anteriores preservando .floating-safe-center
+  const safeCenterEl = container.querySelector('.floating-safe-center');
+
+  function measureArena() {
+    const rect = container.getBoundingClientRect();
+    cachedW = rect.width || container.clientWidth || 320;
+    cachedH = rect.height || container.clientHeight || 300;
+    if (safeCenterEl && !isMobile()) {
+      const s = safeCenterEl.getBoundingClientRect();
+      cachedSafeBox = {
+        left: s.left - rect.left - 10,
+        right: s.right - rect.left + 10,
+        top: s.top - rect.top - 10,
+        bottom: s.bottom - rect.top + 10,
+      };
+    } else {
+      cachedSafeBox = null;
+    }
+  }
+
+  measureArena();
   container.querySelectorAll('.floating-bubble').forEach((el) => el.remove());
 
   pool.forEach((item, idx) => {
     const size = isMobile()
-      ? 62 + ((idx * 9) % 16)
-      : 78 + ((idx * 13) % 28);
+      ? 64 + ((idx % 2) * 8)
+      : 78 + ((idx % 3) * 14);
 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `floating-bubble ${idx % 2 === 0 ? 'tone-gold' : 'tone-green'}`;
     btn.style.width = `${size}px`;
     btn.style.height = `${size}px`;
-    btn.style.opacity = String(0.86 + ((idx % 3) * 0.05));
     btn.setAttribute('aria-label', `${item.full_name} — ${item.profession}`);
 
     const ring = document.createElement('div');
@@ -57,7 +76,8 @@ export function mountFloatingArena({
     const img = document.createElement('img');
     img.src = item.photo_url;
     img.alt = `${item.full_name} (${item.profession})`;
-    img.loading = 'lazy';
+    img.loading = 'eager';
+    img.decoding = 'async';
     ring.appendChild(img);
 
     const tag = document.createElement('span');
@@ -67,29 +87,29 @@ export function mountFloatingArena({
     btn.appendChild(ring);
     btn.appendChild(tag);
 
-    const rect = arenaRect();
-    const maxW = Math.max(200, rect.width - size - 8);
-    const maxH = Math.max(160, rect.height - size - 24);
+    const pad = 8;
+    const maxW = Math.max(120, cachedW - size - pad);
+    const maxH = Math.max(120, cachedH - size - 22);
 
-    // Distribuição inicial escalonada para evitar sobreposição inicial
-    const cols = isMobile() ? 3 : 4;
+    const cols = isMobile() ? 2 : 4;
+    const rows = Math.ceil(pool.length / cols);
     const col = idx % cols;
     const row = Math.floor(idx / cols);
-    const x = Math.min(maxW, Math.max(8, (col + 0.25) * (maxW / cols)));
-    const y = Math.min(maxH, Math.max(8, (row + 0.2) * (maxH / Math.ceil(pool.length / cols))));
+    const x = Math.min(maxW, Math.max(pad, (col + 0.35) * (maxW / cols)));
+    const y = Math.min(maxH, Math.max(pad, (row + 0.35) * (maxH / rows)));
 
-    // Velocidades únicas não sincronizadas (px/s)
-    const speedBase = isMobile() ? 22 : 30;
-    const angle = (idx * 1.17 + 0.45) % (Math.PI * 2);
-    const speed = speedBase + (idx % 5) * 6.5;
+    const speedBase = isMobile() ? 34 : 36;
+    const angle = (idx * 1.37 + 0.52) % (Math.PI * 2);
+    const speed = speedBase + (idx % 4) * 7;
 
     const state = {
       el: btn,
       size,
+      r: size / 2,
       x,
       y,
-      vx: Math.cos(angle) * speed || 24,
-      vy: Math.sin(angle) * speed || 19,
+      vx: Math.cos(angle) * speed || 28,
+      vy: Math.sin(angle) * speed || 24,
       hovered: false,
     };
 
@@ -99,34 +119,21 @@ export function mountFloatingArena({
       if (onSelect) onSelect(item, isIllustrative);
     });
 
-    btn.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`;
+    btn.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0)`;
     container.appendChild(btn);
     bubbles.push(state);
   });
 
-  const safeCenterEl = container.querySelector('.floating-safe-center');
-
   function step(ts) {
     if (!lastTs) lastTs = ts;
-    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    const dt = Math.min(0.035, Math.max(0.004, (ts - lastTs) / 1000));
     lastTs = ts;
 
-    const rect = arenaRect();
-    const width = rect.width;
-    const height = rect.height;
-
-    let safeBox = null;
-    if (safeCenterEl) {
-      const s = safeCenterEl.getBoundingClientRect();
-      safeBox = {
-        left: s.left - rect.left - 8,
-        right: s.right - rect.left + 8,
-        top: s.top - rect.top - 8,
-        bottom: s.bottom - rect.top + 8,
-      };
-    }
-
     if (!paused) {
+      const width = cachedW;
+      const height = cachedH;
+      const bottomLimit = Math.max(20, height - 18);
+
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i];
         const factor = b.hovered ? 0.2 : 1.0;
@@ -134,51 +141,92 @@ export function mountFloatingArena({
         b.y += b.vy * factor * dt;
 
         // Colisão nas 4 bordas
-        if (b.x <= 4) {
-          b.x = 4;
+        if (b.x <= 6) {
+          b.x = 6;
           b.vx = Math.abs(b.vx);
-        } else if (b.x + b.size >= width - 4) {
-          b.x = Math.max(4, width - b.size - 4);
+        } else if (b.x + b.size >= width - 6) {
+          b.x = Math.max(6, width - b.size - 6);
           b.vx = -Math.abs(b.vx);
         }
 
-        const bottomLimit = height - b.size - 16;
-        if (b.y <= 4) {
-          b.y = 4;
+        if (b.y <= 6) {
+          b.y = 6;
           b.vy = Math.abs(b.vy);
-        } else if (b.y >= bottomLimit) {
-          b.y = Math.max(4, bottomLimit);
+        } else if (b.y + b.size >= bottomLimit) {
+          b.y = Math.max(6, bottomLimit - b.size);
           b.vy = -Math.abs(b.vy);
         }
 
-        // Desvio suave da caixa central de texto para não cobrir textos/botões
-        if (safeBox) {
-          const cx = b.x + b.size / 2;
-          const cy = b.y + b.size / 2;
-          const insideX = b.x + b.size > safeBox.left && b.x < safeBox.right;
-          const insideY = b.y + b.size > safeBox.top && b.y < safeBox.bottom;
-          if (insideX && insideY) {
-            const dxLeft = Math.abs(cx - safeBox.left);
-            const dxRight = Math.abs(safeBox.right - cx);
-            const dyTop = Math.abs(cy - safeBox.top);
-            const dyBottom = Math.abs(safeBox.bottom - cy);
+        // Desvio da caixa central no desktop
+        if (cachedSafeBox) {
+          const cx = b.x + b.r;
+          const cy = b.y + b.r;
+          if (
+            b.x + b.size > cachedSafeBox.left &&
+            b.x < cachedSafeBox.right &&
+            b.y + b.size > cachedSafeBox.top &&
+            b.y < cachedSafeBox.bottom
+          ) {
+            const dxLeft = Math.abs(cx - cachedSafeBox.left);
+            const dxRight = Math.abs(cachedSafeBox.right - cx);
+            const dyTop = Math.abs(cy - cachedSafeBox.top);
+            const dyBottom = Math.abs(cachedSafeBox.bottom - cy);
             const minD = Math.min(dxLeft, dxRight, dyTop, dyBottom);
             if (minD === dxLeft) {
-              b.x = Math.max(4, safeBox.left - b.size);
+              b.x = Math.max(6, cachedSafeBox.left - b.size);
               b.vx = -Math.abs(b.vx);
             } else if (minD === dxRight) {
-              b.x = Math.min(width - b.size - 4, safeBox.right);
+              b.x = Math.min(width - b.size - 6, cachedSafeBox.right);
               b.vx = Math.abs(b.vx);
             } else if (minD === dyTop) {
-              b.y = Math.max(4, safeBox.top - b.size);
+              b.y = Math.max(6, cachedSafeBox.top - b.size);
               b.vy = -Math.abs(b.vy);
             } else {
-              b.y = Math.min(bottomLimit, safeBox.bottom);
+              b.y = Math.min(bottomLimit - b.size, cachedSafeBox.bottom);
               b.vy = Math.abs(b.vy);
             }
           }
         }
+      }
 
+      // Separação suave entre bolhas para evitar sobreposição
+      for (let i = 0; i < bubbles.length; i++) {
+        for (let j = i + 1; j < bubbles.length; j++) {
+          const a = bubbles[i];
+          const b = bubbles[j];
+          const ax = a.x + a.r;
+          const ay = a.y + a.r;
+          const bx = b.x + b.r;
+          const by = b.y + b.r;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const minDist = a.r + b.r + 12;
+          const distSq = dx * dx + dy * dy;
+          if (distSq > 0 && distSq < minDist * minDist) {
+            const dist = Math.sqrt(distSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = (minDist - dist) * 0.5;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+
+            const dvx = a.vx - b.vx;
+            const dvy = a.vy - b.vy;
+            const rel = dvx * nx + dvy * ny;
+            if (rel > 0) {
+              a.vx -= rel * nx;
+              a.vy -= rel * ny;
+              b.vx += rel * nx;
+              b.vy += rel * ny;
+            }
+          }
+        }
+      }
+
+      for (let i = 0; i < bubbles.length; i++) {
+        const b = bubbles[i];
         b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
       }
     }
@@ -186,10 +234,10 @@ export function mountFloatingArena({
   }
 
   const ro = new ResizeObserver(() => {
-    const rect = arenaRect();
+    measureArena();
     bubbles.forEach((b) => {
-      b.x = Math.min(b.x, Math.max(4, rect.width - b.size - 4));
-      b.y = Math.min(b.y, Math.max(4, rect.height - b.size - 16));
+      b.x = Math.min(b.x, Math.max(6, cachedW - b.size - 6));
+      b.y = Math.min(b.y, Math.max(6, cachedH - b.size - 18));
       b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
     });
   });

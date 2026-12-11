@@ -88,6 +88,7 @@ function renderDashboardView(container, data) {
           <button type="button" class="tab-btn" data-tab="campaigns">Campanhas (${data.campaigns.length})</button>
           <button type="button" class="tab-btn" data-tab="finance">Pagamentos & Repasses</button>
           <button type="button" class="tab-btn" data-tab="videos">Vídeos (${data.videos.length})</button>
+          <button type="button" class="tab-btn" data-tab="sponsors">Patrocinadores (${(data.sponsors || []).length})</button>
           <button type="button" class="tab-btn" data-tab="contents">Conteúdos & Usuários</button>
           <button type="button" class="tab-btn" data-tab="audit">Auditoria</button>
         </div>
@@ -133,6 +134,7 @@ function renderDashboardView(container, data) {
     else if (activeTab === 'campaigns') drawCampaigns(panel, data, refreshAll);
     else if (activeTab === 'finance') drawFinance(panel, data, refreshAll);
     else if (activeTab === 'videos') drawVideos(panel, data, refreshAll);
+    else if (activeTab === 'sponsors') drawSponsors(panel, data, refreshAll);
     else if (activeTab === 'contents') drawContentsAndUsers(panel, data, refreshAll);
     else drawAudit(panel, data);
   }
@@ -620,4 +622,105 @@ function drawAudit(panel, data) {
       </table>
     </div>
   `;
+}
+
+function drawSponsors(panel, data, refresh) {
+  const sponsors = data.sponsors || [];
+  panel.innerHTML = `
+    <div class="form-card" style="margin-bottom:20px;">
+      <h2 style="margin-top:0;font-family:var(--font-serif);color:var(--green-dark);">Cadastrar Patrocinador, Órgão ou Prestador de Serviços</h2>
+      <form id="adm-sponsor-form" class="form-grid two-col">
+        <div class="field"><label>Nome / Razão Social</label><input id="as-org" required /></div>
+        <div class="field">
+          <label>Categoria</label>
+          <select id="as-cat">
+            <option value="empresa_privada">Empresa Privada</option>
+            <option value="prestador_servicos">Prestador de Serviços</option>
+            <option value="orgao_apoiador">Órgão / Entidade Apoiadora</option>
+            <option value="instituicao_parceira">Instituição Parceira</option>
+          </select>
+        </div>
+        <div class="field"><label>Ramo / Especialidade</label><input id="as-sector" /></div>
+        <div class="field">
+          <label>Modalidade</label>
+          <select id="as-sup">
+            <option value="patrocinio_financeiro">Patrocínio Financeiro</option>
+            <option value="prestacao_servicos">Prestação de Serviços</option>
+            <option value="apoio_institucional">Apoio Institucional</option>
+          </select>
+        </div>
+        <div class="field"><label>Cidade</label><input id="as-city" required /></div>
+        <div class="field"><label>UF</label><select id="as-uf">${BRAZIL_UFS.map((u) => `<option value="${u}">${u}</option>`).join('')}</select></div>
+        <div class="field"><label>URL do site</label><input id="as-site" /></div>
+        <div class="field"><label>URL do logotipo</label><input id="as-logo" /></div>
+        <div class="field" style="grid-column:1/-1;"><label>Descrição do apoio</label><textarea id="as-desc" required></textarea></div>
+        <div class="field"><label class="checkbox-row"><input type="checkbox" id="as-pub" checked /> Publicar imediatamente</label></div>
+        <div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary">Salvar Patrocinador / Parceiro</button></div>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Organização</th><th>Categoria / Modalidade</th><th>Local</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody>
+          ${sponsors.length ? sponsors.map((s) => `
+            <tr>
+              <td><strong>${esc(s.organization_name)}</strong><br><small>${esc(s.sector || '')}</small></td>
+              <td>${esc(s.category)}<br><small>${esc(s.support_type)}</small></td>
+              <td>${esc(s.city)}/${esc(s.state)}</td>
+              <td>${esc(s.status)} ${s.is_published ? '(Publicado)' : '(Oculto)'}</td>
+              <td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" data-sp-rev="${s.id}" data-sp-st="approved">Aprovar e publicar</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-sp-rev="${s.id}" data-sp-st="rejected">Rejeitar</button>
+                </div>
+              </td>
+            </tr>
+          `).join('') : '<tr><td colspan="5">Nenhum patrocinador ou prestador cadastrado ainda.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  document.getElementById('adm-sponsor-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/v1/admin/sponsors', {
+        method: 'POST',
+        body: JSON.stringify({
+          organization_name: document.getElementById('as-org').value,
+          category: document.getElementById('as-cat').value,
+          sector: document.getElementById('as-sector').value,
+          support_type: document.getElementById('as-sup').value,
+          city: document.getElementById('as-city').value,
+          state: document.getElementById('as-uf').value,
+          website_url: document.getElementById('as-site').value || null,
+          logo_url: document.getElementById('as-logo').value || null,
+          description: document.getElementById('as-desc').value,
+          status: 'approved',
+          is_published: document.getElementById('as-pub').checked,
+        }),
+      });
+      showToast('Patrocinador/parceiro salvo.');
+      await refresh();
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  panel.querySelectorAll('[data-sp-rev]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const st = btn.getAttribute('data-sp-st');
+      try {
+        await apiFetch(`/api/v1/admin/sponsors/${btn.getAttribute('data-sp-rev')}/review`, {
+          method: 'POST',
+          body: JSON.stringify({ status: st, is_published: st === 'approved' }),
+        });
+        showToast('Status atualizado.');
+        await refresh();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
 }

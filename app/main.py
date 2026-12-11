@@ -25,6 +25,9 @@ from .models import (
     NominationReview,
     PixContributionRequest,
     SiteContentUpdate,
+    SponsorApply,
+    SponsorReview,
+    SponsorUpsert,
     TransferRecordCreate,
 )
 from .pix_providers import BasePixProvider, build_pix_provider
@@ -71,6 +74,10 @@ ROUTE_SEO = {
     "/sobre": (
         "Sobre o Movimento | Tributo em Vida",
         "Conheça a missão independente do Tributo em Vida — movimento nacional de gratidão e valorização humana.",
+    ),
+    "/patrocinadores": (
+        "Empresas Patrocinadoras e Prestadores de Serviços | Tributo em Vida",
+        "Empresas, instituições e prestadores de serviços que apoiam o movimento nacional de reconhecimento Tributo em Vida.",
     ),
     "/privacidade": (
         "Política de Privacidade e LGPD | Tributo em Vida",
@@ -189,7 +196,7 @@ def create_app(
         static_paths = [
             "/", "/homenageados", "/homenageado-da-semana", "/homenageados-do-mes",
             "/indicar", "/como-funciona", "/transparencia", "/videos", "/sobre",
-            "/privacidade", "/termos",
+            "/patrocinadores", "/privacidade", "/termos",
         ]
         honorees = service.list_published_honorees()
         urls = [f"<url><loc>{base}{p}</loc></url>" for p in static_paths]
@@ -240,6 +247,22 @@ def create_app(
     @app.get("/api/v1/public/transparency")
     def api_public_transparency() -> dict:
         return service.get_transparency_report()
+
+    @app.get("/api/v1/public/sponsors")
+    def api_public_sponsors(category: Optional[str] = None) -> dict:
+        items = service.list_published_sponsors(category=category)
+        return {"items": items, "total": len(items)}
+
+    @app.post("/api/v1/sponsors/apply", status_code=201)
+    def api_apply_sponsor(request: Request, payload: SponsorApply) -> dict:
+        ip = _client_ip(request)
+        if not limiter.allow(
+            f"sponsor:{ip}",
+            max_requests=cfg.rate_limit_nomination_max,
+            window_seconds=cfg.rate_limit_window_sec,
+        ):
+            raise HTTPException(status_code=429, detail="Muitas solicitações seguidas. Aguarde alguns minutos.")
+        return service.apply_sponsor(payload, ip_address=ip)
 
     @app.post("/api/v1/uploads/photo")
     async def api_upload_photo(request: Request, category: str = "photos") -> dict:
@@ -419,6 +442,21 @@ def create_app(
     def api_admin_backup(request: Request) -> dict:
         actor = service.authenticate_session(_extract_token(request))
         return service.create_database_backup(actor, ip_address=_client_ip(request))
+
+    @app.post("/api/v1/admin/sponsors/{sponsor_id}/review")
+    def api_admin_review_sponsor(request: Request, sponsor_id: int, payload: SponsorReview) -> dict:
+        actor = service.authenticate_session(_extract_token(request))
+        return service.review_sponsor(actor, sponsor_id, payload, ip_address=_client_ip(request))
+
+    @app.post("/api/v1/admin/sponsors", status_code=201)
+    def api_admin_create_sponsor(request: Request, payload: SponsorUpsert) -> dict:
+        actor = service.authenticate_session(_extract_token(request))
+        return service.upsert_sponsor(actor, payload, sponsor_id=None, ip_address=_client_ip(request))
+
+    @app.put("/api/v1/admin/sponsors/{sponsor_id}")
+    def api_admin_update_sponsor(request: Request, sponsor_id: int, payload: SponsorUpsert) -> dict:
+        actor = service.authenticate_session(_extract_token(request))
+        return service.upsert_sponsor(actor, payload, sponsor_id=sponsor_id, ip_address=_client_ip(request))
 
     # ---------- HTML Page Routes (All 13 Routes) ----------
     def render_page(path: str, title: str, description: str, og_image: str = "/static/assets/og-share.svg") -> HTMLResponse:

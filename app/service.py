@@ -23,6 +23,9 @@ from .models import (
     NominationReview,
     PixContributionRequest,
     SiteContentUpdate,
+    SponsorApply,
+    SponsorReview,
+    SponsorUpsert,
     TransferRecordCreate,
 )
 from .pix_providers import BasePixProvider, PixConfigurationError, PixProviderRequestError
@@ -348,6 +351,16 @@ class TributoService:
             ).fetchone()
             monthly = [self._enrich_honoree(conn, r) for r in monthly_rows]
             weekly = self._enrich_honoree(conn, weekly_row) if weekly_row else None
+            sponsor_rows = conn.execute(
+                """
+                SELECT id, organization_name, category, sector, city, state, support_type,
+                       description, logo_url, website_url, display_order
+                FROM sponsors
+                WHERE is_published = 1 AND status = 'approved'
+                ORDER BY display_order ASC, id DESC
+                LIMIT 12
+                """
+            ).fetchall()
 
         pix_ready, missing_vars = self.pix_provider.is_configured()
         return {
@@ -355,6 +368,7 @@ class TributoService:
             "floating_honorees": floating_pool[:12],
             "monthly_honorees": monthly,
             "weekly_honoree": weekly,
+            "sponsors": [dict(s) for s in sponsor_rows],
             "pix_ready": pix_ready,
             "pix_provider": self.pix_provider.name,
             "pix_missing_env": missing_vars,
@@ -862,6 +876,9 @@ class TributoService:
             audits = conn.execute(
                 "SELECT * FROM audit_logs ORDER BY id DESC LIMIT 100"
             ).fetchall()
+            sponsors = conn.execute(
+                "SELECT * FROM sponsors ORDER BY display_order ASC, id DESC"
+            ).fetchall()
 
         return {
             "actor": actor,
@@ -872,6 +889,7 @@ class TributoService:
             "contributions": [dict(r) for r in contributions] if has_permission(actor["role"], "view_payments") else [],
             "transfers": [dict(r) for r in transfers],
             "videos": [dict(r) for r in videos],
+            "sponsors": [dict(r) for r in sponsors],
             "audit_logs": [dict(r) for r in audits] if has_permission(actor["role"], "view_audit") else [],
         }
 
@@ -1315,3 +1333,195 @@ class TributoService:
                 ip_address=ip_address,
             )
         return {"filename": dest.name, "size_bytes": dest.stat().st_size}
+
+    # ---------- Patrocinadores, Órgãos e Prestadores de Serviços ----------
+    def list_published_sponsors(self, category: Optional[str] = None) -> list[dict[str, Any]]:
+        clauses = ["is_published = 1", "status = 'approved'"]
+        params: list[Any] = []
+        if category:
+            clauses.append("category = ?")
+            params.append(category.strip())
+        where_sql = " AND ".join(clauses)
+        with self.db.read() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT id, organization_name, category, sector, city, state, support_type,
+                       description, logo_url, website_url, display_order
+                FROM sponsors
+                WHERE {where_sql}
+                ORDER BY display_order ASC, id DESC
+                """,
+                params,
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def apply_sponsor(self, payload: SponsorApply, ip_address: Optional[str]) -> dict[str, Any]:
+        if payload.website_trap.strip():
+            raise AppError(400, "Submissão rejeitada pela validação anti-spam.")
+        now = utc_iso()
+        masked_doc = mask_pix_key(payload.document_number) if payload.document_number.strip() else ""
+        with self.db.transaction() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO sponsors (
+                    organization_name, category, sector, city, state, support_type,
+                    description, logo_url, website_url, contact_name, contact_email,
+                    contact_phone, masked_document, lgpd_consent, status, is_published,
+                    display_order, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending', 0, 0, ?, ?)
+                """,
+                (
+                    payload.organization_name.strip(),
+                    payload.category,
+                    payload.sector.strip(),
+                    payload.city.strip(),
+                    payload.state,
+                    payload.support_type,
+                    payload.description.strip(),
+                    payload.logo_url,
+                    (payload.website_url or "").strip() or None,
+                    payload.contact_name.strip(),
+                    payload.contact_email,
+                    payload.contact_phone.strip(),
+                    masked_doc,
+                    now,
+                    now,
+                ),
+            )
+            sid = cur.lastrowid
+            self._audit(
+                conn,
+                actor_user_id=None,
+                actor_email="public_sponsor_form",
+                action="sponsor_applied",
+                entity_type="sponsor",
+                entity_id=str(sid),
+                details={"category": payload.category, "support_type": payload.support_type, "state": payload.state},
+                ip_address=ip_address,
+            )
+        return {
+            "id": sid,
+            "status": "pending",
+            "message": (
+                "Cadastro de patrocínio/parceria recebido com sucesso. Nossa equipe analisará a compatibilidade "
+                "institucional e entrará em contato antes de qualquer publicação."
+            ),
+        }
+
+    def review_sponsor(
+        self,
+        actor: dict[str, Any],
+        sponsor_id: int,
+        payload: SponsorReview,
+        ip_address: Optional[str],
+    ) -> dict[str, Any]:
+        self.require_permission(actor, "manage_content")
+        now = utc_iso()
+        pub_flag = 1 if (payload.status == "approved" and payload.is_published) else 0
+        with self.db.transaction() as conn:
+            row = conn.execute("SELECT id FROM sponsors WHERE id = ?", (sponsor_id,)).fetchone()
+            if not row:
+                raise AppError(404, "Patrocinador ou parceiro não encontrado.")
+            conn.execute(
+                """
+                UPDATE sponsors
+                SET status = ?, is_published = ?, review_notes = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (payload.status, pub_flag, payload.review_notes, actor["id"], now, now, sponsor_id),
+            )
+            self._audit(
+                conn,
+                actor_user_id=actor["id"],
+                actor_email=actor["email"],
+                action="review_sponsor",
+                entity_type="sponsor",
+                entity_id=str(sponsor_id),
+                details={"status": payload.status, "is_published": bool(pub_flag)},
+                ip_address=ip_address,
+            )
+            updated = conn.execute("SELECT * FROM sponsors WHERE id = ?", (sponsor_id,)).fetchone()
+        return dict(updated)
+
+    def upsert_sponsor(
+        self,
+        actor: dict[str, Any],
+        payload: SponsorUpsert,
+        sponsor_id: Optional[int],
+        ip_address: Optional[str],
+    ) -> dict[str, Any]:
+        self.require_permission(actor, "manage_content")
+        now = utc_iso()
+        pub_flag = 1 if (payload.is_published and payload.status == "approved") else 0
+        with self.db.transaction() as conn:
+            if sponsor_id is None:
+                cur = conn.execute(
+                    """
+                    INSERT INTO sponsors (
+                        organization_name, category, sector, city, state, support_type,
+                        description, logo_url, website_url, status, is_published,
+                        display_order, created_at, updated_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        payload.organization_name.strip(),
+                        payload.category,
+                        payload.sector.strip(),
+                        payload.city.strip(),
+                        payload.state,
+                        payload.support_type,
+                        payload.description.strip(),
+                        payload.logo_url,
+                        (payload.website_url or "").strip() or None,
+                        payload.status,
+                        pub_flag,
+                        payload.display_order,
+                        now,
+                        now,
+                    ),
+                )
+                target_id = cur.lastrowid
+            else:
+                existing = conn.execute("SELECT id FROM sponsors WHERE id = ?", (sponsor_id,)).fetchone()
+                if not existing:
+                    raise AppError(404, "Patrocinador ou parceiro não encontrado.")
+                conn.execute(
+                    """
+                    UPDATE sponsors
+                    SET organization_name = ?, category = ?, sector = ?, city = ?, state = ?,
+                        support_type = ?, description = ?, logo_url = ?, website_url = ?,
+                        status = ?, is_published = ?, display_order = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        payload.organization_name.strip(),
+                        payload.category,
+                        payload.sector.strip(),
+                        payload.city.strip(),
+                        payload.state,
+                        payload.support_type,
+                        payload.description.strip(),
+                        payload.logo_url,
+                        (payload.website_url or "").strip() or None,
+                        payload.status,
+                        pub_flag,
+                        payload.display_order,
+                        now,
+                        sponsor_id,
+                    ),
+                )
+                target_id = sponsor_id
+            self._audit(
+                conn,
+                actor_user_id=actor["id"],
+                actor_email=actor["email"],
+                action="upsert_sponsor",
+                entity_type="sponsor",
+                entity_id=str(target_id),
+                details={"organization_name": payload.organization_name.strip(), "category": payload.category},
+                ip_address=ip_address,
+            )
+            row = conn.execute("SELECT * FROM sponsors WHERE id = ?", (target_id,)).fetchone()
+        return dict(row)

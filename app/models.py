@@ -155,3 +155,81 @@ class DeliveryVideoCreate(BaseModel):
 class SiteContentUpdate(BaseModel):
     key: str = Field(..., min_length=2, max_length=80)
     value: str = Field(..., min_length=1, max_length=10000)
+
+
+SPONSOR_CATEGORIES = (
+    "empresa_privada",
+    "prestador_servicos",
+    "instituicao_parceira",
+    "orgao_apoiador",
+)
+
+
+class SponsorApply(BaseModel):
+    organization_name: str = Field(..., min_length=2, max_length=140)
+    category: Literal["empresa_privada", "prestador_servicos", "instituicao_parceira", "orgao_apoiador"]
+    sector: str = Field(..., min_length=2, max_length=100)
+    city: str = Field(..., min_length=2, max_length=80)
+    state: str = Field(..., min_length=2, max_length=2)
+    support_type: Literal["patrocinio_financeiro", "prestacao_servicos", "apoio_institucional"]
+    description: str = Field(..., min_length=15, max_length=1500)
+    website_url: Optional[str] = Field(default=None, max_length=300)
+    logo_url: Optional[str] = Field(default=None, max_length=500)
+    contact_name: str = Field(..., min_length=3, max_length=120)
+    contact_email: str = Field(..., min_length=5, max_length=150)
+    contact_phone: str = Field(..., min_length=8, max_length=30)
+    document_number: str = Field(default="", max_length=30)
+    lgpd_consent: bool = Field(...)
+    website_trap: str = Field(default="", max_length=100)
+
+    @field_validator("state")
+    @classmethod
+    def validate_sponsor_state(cls, v: str) -> str:
+        code = v.strip().upper()
+        if code not in BRAZIL_STATES:
+            raise ValueError("Informe uma UF brasileira válida.")
+        return code
+
+    @field_validator("contact_email")
+    @classmethod
+    def validate_sponsor_email(cls, v: str) -> str:
+        email = v.strip().lower()
+        if "@" not in email or "." not in email.split("@")[-1]:
+            raise ValueError("Informe um e-mail corporativo ou de contato válido.")
+        return email
+
+    @field_validator("lgpd_consent")
+    @classmethod
+    def validate_sponsor_consent(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError("O consentimento LGPD é obrigatório.")
+        return v
+
+
+class SponsorUpsert(BaseModel):
+    organization_name: str = Field(..., min_length=2, max_length=140)
+    category: Literal["empresa_privada", "prestador_servicos", "instituicao_parceira", "orgao_apoiador"]
+    sector: str = Field(default="", max_length=100)
+    city: str = Field(..., min_length=2, max_length=80)
+    state: str = Field(..., min_length=2, max_length=2)
+    support_type: Literal["patrocinio_financeiro", "prestacao_servicos", "apoio_institucional"]
+    description: str = Field(..., min_length=10, max_length=1500)
+    website_url: Optional[str] = Field(default=None, max_length=300)
+    logo_url: Optional[str] = Field(default=None, max_length=500)
+    status: Literal["pending", "approved", "rejected"] = "approved"
+    is_published: bool = False
+    display_order: int = 0
+
+    @field_validator("state")
+    @classmethod
+    def validate_upsert_state(cls, v: str) -> str:
+        code = v.strip().upper()
+        if code not in BRAZIL_STATES:
+            raise ValueError("UF inválida.")
+        return code
+
+
+class SponsorReview(BaseModel):
+    status: Literal["approved", "rejected"]
+    is_published: bool = True
+    review_notes: Optional[str] = Field(default=None, max_length=1000)

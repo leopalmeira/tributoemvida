@@ -57,7 +57,7 @@ def test_all_13_routes_and_security_headers(tmp_path: Path):
         "/", "/homenageados", "/homenageado/qualquer-slug",
         "/homenageado-da-semana", "/homenageados-do-mes", "/indicar",
         "/como-funciona", "/transparencia", "/videos", "/sobre",
-        "/privacidade", "/termos", "/admin",
+        "/patrocinadores", "/privacidade", "/termos", "/admin",
     ]
     for r in routes:
         resp = client.get(r)
@@ -355,3 +355,45 @@ def test_unconfigured_pix_provider_fails_honestly_with_missing_env(tmp_path: Pat
     })
     assert resp.status_code == 503
     assert "missing_env" in resp.json()["details"]
+
+
+def test_sponsors_and_service_providers_workflow(tmp_path: Path):
+    app = create_app(_make_settings(tmp_path))
+    client = TestClient(app)
+
+    # Public application stays pending (not auto-published)
+    apply_resp = client.post("/api/v1/sponsors/apply", json={
+        "organization_name": "Studio Luz Audiovisual",
+        "category": "prestador_servicos",
+        "sector": "Produção de Vídeo",
+        "city": "São Paulo",
+        "state": "SP",
+        "support_type": "prestacao_servicos",
+        "description": "Apoio voluntário na gravação e edição das entregas aos homenageados.",
+        "contact_name": "Fernanda Lima",
+        "contact_email": "fernanda@studioluz.example.com",
+        "contact_phone": "11999990000",
+        "document_number": "12.345.678/0001-99",
+        "lgpd_consent": True,
+    })
+    assert apply_resp.status_code == 201
+    sid = apply_resp.json()["id"]
+    assert apply_resp.json()["status"] == "pending"
+    assert client.get("/api/v1/public/sponsors").json()["total"] == 0
+
+    # Admin approves and publishes
+    client.post("/api/v1/admin/login", json={
+        "email": "admin@tributoemvida.org",
+        "password": "SuperStrongPassword!2026",
+    })
+    rev = client.post(f"/api/v1/admin/sponsors/{sid}/review", json={
+        "status": "approved",
+        "is_published": True,
+    })
+    assert rev.status_code == 200
+
+    pub = client.get("/api/v1/public/sponsors?category=prestador_servicos").json()
+    assert pub["total"] == 1
+    assert pub["items"][0]["organization_name"] == "Studio Luz Audiovisual"
+    assert "contact_email" not in pub["items"][0]
+    assert "masked_document" not in pub["items"][0]
