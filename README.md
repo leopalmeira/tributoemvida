@@ -32,6 +32,7 @@ O projeto está isolado em `tributoemvida/` (preservando integralmente o projeto
 | `/homenageado-da-semana` | Destaque semanal com painel financeiro real e contribuição Pix |
 | `/homenageados-do-mes` | Seleção mensal de homenageados |
 | `/indicar` | Formulário público de indicação (fica pendente de análise e autorização LGPD) |
+| `/homenagem-de-despedida` | Página institucional para organizar homenagens coletivas a servidores no último dia de serviço ou aposentadoria |
 | `/como-funciona` | Etapas 01 a 04 e regra 95% / 5% |
 | `/transparencia` | Prestação de contas em tempo real vinda do banco de dados (com chaves mascaradas) |
 | `/videos` | Vídeos autorizados das entregas via Pix |
@@ -39,6 +40,23 @@ O projeto está isolado em `tributoemvida/` (preservando integralmente o projeto
 | `/privacidade` | Política de Privacidade e LGPD |
 | `/termos` | Termos de Uso |
 | `/admin` | Painel administrativo protegido com auditoria e backup |
+
+---
+
+## 2.1 Programa de Homenagem de Despedida
+
+A rota `/homenagem-de-despedida` apresenta uma modalidade própria de reconhecimento social: organizar uma homenagem para presentear o servidor público em seu último dia de trabalho, na aposentadoria ou no encerramento de sua trajetória profissional.
+
+A iniciativa é voltada a colegas de equipe, familiares, amigos, associações e grupos da sociedade civil. A homenagem pode reunir:
+- Mensagens de agradecimento de colegas e familiares.
+- Fotografias e vídeos autorizados que contem a trajetória profissional.
+- Certificado, placa, quadro comemorativo ou álbum de memórias.
+- Organização de uma entrega presencial no último dia de serviço ou em cerimônia de aposentadoria.
+- Registro em vídeo da entrega, somente com consentimento dos envolvidos.
+
+A página explica as etapas de organização e direciona o interessado ao formulário de indicação para apresentar a história do profissional. A indicação não representa aprovação automática, agendamento de cerimônia ou autorização para entrar em repartições. A equipe deverá analisar as informações, confirmar a vontade do homenageado e solicitar as autorizações necessárias antes de publicar materiais ou realizar atividades em instalações de terceiros.
+
+**Independência institucional:** o Tributo em Vida é uma iniciativa independente da sociedade civil. Não é órgão público, não representa governos e não fala em nome de repartições ou instituições. A identidade visual institucional serve para transmitir seriedade e compromisso social, sem afirmar que o projeto possui registro ou natureza jurídica de ONG caso isso não esteja formalmente constituído.
 
 ---
 
