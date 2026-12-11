@@ -1475,3 +1475,125 @@ th {
     align-items: flex-start;
   }
 }
+
+
+/* Página institucional — Homenagem de Despedida */
+.farewell-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(54px, 8vw, 100px) 0;
+  color: #fff;
+  background: linear-gradient(120deg, #12392f 0%, #1d5142 62%, #285e4d 100%);
+}
+.farewell-hero::after {
+  content: "";
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  right: -190px;
+  top: -250px;
+  border: 1px solid rgba(199,165,104,.24);
+  border-radius: 50%;
+  box-shadow: 0 0 0 35px rgba(199,165,104,.035), 0 0 0 75px rgba(199,165,104,.025);
+  pointer-events: none;
+}
+.farewell-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1.2fr) minmax(230px,.8fr);
+  align-items: center;
+  gap: clamp(28px,6vw,80px);
+  position: relative;
+  z-index: 1;
+}
+.farewell-hero-copy { max-width: 760px; }
+.farewell-kicker,.farewell-hero-note {
+  color: #d8c49e;
+  font-size: .78rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.farewell-hero h1 {
+  margin: 18px 0;
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: clamp(2.35rem,5vw,4.3rem);
+  line-height: 1.08;
+  letter-spacing: -.025em;
+}
+.farewell-hero-copy > p:not(.farewell-hero-note) {
+  max-width: 690px;
+  color: #e1ebe5;
+  font-size: clamp(1rem,1.5vw,1.14rem);
+  line-height: 1.8;
+}
+.farewell-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:26px; }
+.farewell-outline { color:#fff; border-color:rgba(255,255,255,.55); }
+.farewell-outline:hover { color:var(--green-dark); background:#fff; }
+.farewell-hero-note { margin-top:20px; letter-spacing:.04em; text-transform:none; font-weight:500; }
+.farewell-hero-seal {
+  width:min(100%,340px);
+  aspect-ratio:1;
+  justify-self:center;
+  display:grid;
+  place-items:center;
+  padding:18px;
+  border:1px solid rgba(199,165,104,.65);
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.08),rgba(255,255,255,.015) 68%);
+}
+.farewell-seal-inner {
+  width:100%;height:100%;border:1px solid rgba(199,165,104,.35);border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:34px;
+}
+.farewell-seal-symbol { color:#d8bd86;font-size:2.5rem;line-height:1;margin-bottom:18px; }
+.farewell-seal-inner strong { color:#fff;font-family:var(--font-serif);font-size:1.45rem;line-height:1.35;font-weight:500; }
+.farewell-seal-inner > span:last-child { color:#d8bd86;font-size:.62rem;letter-spacing:.14em;margin-top:20px; }
+.farewell-narrow { max-width:900px; }
+.farewell-intro .section-title { max-width:700px; }
+.farewell-intro p { color:var(--muted);font-size:1.04rem;line-height:1.85; }
+.farewell-quote {
+  margin-top:28px;padding:24px 28px;border-left:4px solid var(--gold);background:#f5f7f4;
+  color:var(--green-dark);font-family:var(--font-serif);font-size:1.28rem;line-height:1.55;
+}
+.farewell-section-heading { max-width:760px;margin-bottom:30px; }
+.farewell-steps { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px; }
+.farewell-step { background:#fff;border:1px solid var(--border);border-radius:var(--radius-md);padding:23px 20px;box-shadow:var(--shadow-sm); }
+.farewell-step > span { display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--green-dark);color:var(--gold);font-weight:700; }
+.farewell-step h3 { color:var(--green-dark);font-family:var(--font-serif);font-size:1.18rem;margin:18px 0 8px; }
+.farewell-step p,.farewell-audience-grid p { color:var(--muted);font-size:.9rem;line-height:1.7;margin:0; }
+.farewell-gift-grid { display:grid;grid-template-columns:.9fr 1.1fr;gap:48px;align-items:start; }
+.farewell-gift-list { display:grid;gap:12px; }
+.farewell-gift-list > div { display:flex;gap:14px;padding:16px 18px;border:1px solid var(--border);border-radius:12px;background:#fff; }
+.farewell-gift-list > div > span { color:var(--gold);font-size:1.35rem; }
+.farewell-gift-list p { margin:0;display:grid;gap:4px; }
+.farewell-gift-list strong { color:var(--green-dark); }
+.farewell-gift-list small { color:var(--muted);font-size:.85rem;line-height:1.5; }
+.farewell-audience-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px; }
+.farewell-audience-grid > div { padding:20px;background:#fff;border:1px solid var(--border);border-radius:var(--radius-md); }
+.farewell-audience-grid strong { display:block;color:var(--green-dark);font-family:var(--font-serif);font-size:1.1rem;margin-bottom:8px; }
+.farewell-final {
+  padding:clamp(30px,5vw,58px);border-radius:var(--radius-lg);text-align:center;
+  background:var(--green-dark);color:#fff;
+}
+.farewell-final .eyebrow { color:#d8bd86; }
+.farewell-final h2 { max-width:850px;margin:12px auto;color:#fff;font-family:var(--font-serif);font-size:clamp(1.8rem,4vw,3rem);line-height:1.2; }
+.farewell-final p { max-width:760px;margin:14px auto 24px;color:#e0eae4;line-height:1.75; }
+.farewell-disclaimer { padding-top:0; }
+.farewell-disclaimer .container { padding:18px 20px;border:1px solid var(--border);border-radius:12px;background:#f7f8f6; }
+.farewell-disclaimer strong { color:var(--green-dark); }
+.farewell-disclaimer p { margin:8px 0 0;color:var(--muted);font-size:.84rem;line-height:1.7; }
+@media (max-width: 800px) {
+  .farewell-hero-grid { grid-template-columns:1fr; }
+  .farewell-hero-seal { width:min(72vw,270px); }
+  .farewell-steps { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .farewell-gift-grid { grid-template-columns:1fr;gap:22px; }
+}
+@media (max-width: 560px) {
+  .farewell-hero { padding:46px 0 54px; }
+  .farewell-hero h1 { font-size:2.35rem; }
+  .farewell-actions { flex-direction:column; }
+  .farewell-actions .btn { width:100%; }
+  .farewell-steps,.farewell-audience-grid { grid-template-columns:1fr; }
+  .farewell-quote { padding:18px;font-size:1.1rem; }
+}
